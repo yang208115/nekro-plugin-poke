@@ -27,7 +27,6 @@ async def poke(
 ) -> str:
     """戳一戳
     戳一戳你想戳的人,成功了会返回"成功",失败会返回“失败”，或失败原因
-    仅支持群聊频道,私聊频道不支持
     
     Args:
         user_id: 用户ID
@@ -42,10 +41,13 @@ async def poke(
         poke("3305587173")
     """
     if _ctx.channel_type == "private":
-        raise RuntimeError("私聊频道不支持戳一戳功能")
-    
-    await send_poke(user_id, _ctx.channel_id)
-    return "成功"
+        await friend_poke(user_id)
+        return "成功"
+    elif _ctx.channel_type == "group":
+        await group_poke(user_id, _ctx.channel_id)
+        return "成功"
+    else:
+        raise RuntimeError("未知频道类型")
 
 
 @plugin.mount_cleanup_method()
@@ -53,11 +55,19 @@ async def clean_up():
     """清理插件资源"""
     logger.info("poke Plugin Resources Cleaned Up")
 
-async def send_poke(user_id: str, chat_key: str) -> str:
+async def group_poke(user_id: str, chat_key: str) -> str:
     bot = get_bot()
     chat = chat_key.split("_")[1]
     try:
         await bot.call_api("group_poke",group_id=chat,user_id=user_id)
+    except Exception as e:
+        raise RuntimeError(f"出现未知问题: {e}")   
+    return "成功"
+
+async def friend_poke(user_id: str) -> str:
+    bot = get_bot()
+    try:
+        await bot.call_api("friend_poke",user_id=user_id)
     except Exception as e:
         raise RuntimeError(f"出现未知问题: {e}")   
     return "成功"
